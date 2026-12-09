@@ -41,7 +41,7 @@ export class VillageWorld {
   readonly buildings: WorldBuilding[] = [
     {
       id: 'home',
-      name: 'Casa del Aventurero',
+      name: 'Casa Álvarez',
       subtitle: 'Tu hogar',
       kind: 'home',
       x: 98,
@@ -51,7 +51,7 @@ export class VillageWorld {
     },
     {
       id: 'weapon',
-      name: 'Armería El Acero',
+      name: 'Casa del Herrero',
       subtitle: 'Armas y accesorios',
       kind: 'weapon',
       x: 440,
@@ -61,7 +61,7 @@ export class VillageWorld {
     },
     {
       id: 'medicine',
-      name: 'Enfermería',
+      name: 'Casa de Sanación',
       subtitle: 'Pociones y remedios',
       kind: 'medicine',
       x: 760,
@@ -71,7 +71,7 @@ export class VillageWorld {
     },
     {
       id: 'general',
-      name: 'Tienda de Pueblo',
+      name: 'Mercado Sol',
       subtitle: 'Productos cotidianos',
       kind: 'general',
       x: 1044,
@@ -81,7 +81,7 @@ export class VillageWorld {
     },
     {
       id: 'church',
-      name: 'Iglesia',
+      name: 'Iglesia de la Aurora',
       subtitle: 'Campanario de la plaza',
       kind: 'church',
       x: 985,
@@ -91,7 +91,7 @@ export class VillageWorld {
     },
     {
       id: 'station',
-      name: 'Jefatura',
+      name: 'Jefatura de Pueblo Nuevo',
       subtitle: 'Guardia de Pueblo Nuevo',
       kind: 'station',
       x: 55,

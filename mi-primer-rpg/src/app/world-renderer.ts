@@ -4,7 +4,7 @@ const villageImage = new Image();
 villageImage.src = '/assets/town-world/preview/sample_town_2x.png';
 
 const characterImage = new Image();
-characterImage.src = '/assets/characters/Spritesheet/roguelikeChar_transparent.png';
+characterImage.src = '/assets/characters/player_blue.png';
 
 export function renderVillage(
   ctx: CanvasRenderingContext2D,
@@ -21,6 +21,7 @@ export function renderVillage(
 
   drawPlants(ctx, world, time);
   drawCoins(ctx, world, time);
+  drawHouseSigns(ctx);
   drawPlayer(ctx, world, time);
   drawMinimap(ctx, world);
 }
@@ -34,27 +35,37 @@ function drawPlayer(ctx: CanvasRenderingContext2D, world: VillageWorld, time: nu
   ctx.fill();
 
   if (characterImage.complete) {
-    const facingOffset = world.facing === 'down' ? 0 : world.facing === 'up' ? 34 : 17;
-    ctx.drawImage(
-      characterImage,
-      6,
-      facingOffset,
-      16,
-      16,
-      Math.round(x - 24),
-      Math.round(y - 34),
-      48,
-      48,
-    );
+    ctx.drawImage(characterImage, Math.round(x - 24), Math.round(y - 38), 48, 48);
   } else {
     ctx.fillStyle = '#d8b277';
     ctx.fillRect(x - 12, y - 24, 24, 24);
   }
+}
 
-  const walk = Math.sin(time / 120) > 0 ? 2 : -2;
-  ctx.fillStyle = '#263a34';
-  ctx.fillRect(x - 11, y + 9, 8, 12 + walk);
-  ctx.fillRect(x + 3, y + 9, 8, 12 - walk);
+function drawHouseSigns(ctx: CanvasRenderingContext2D): void {
+  const signs = [
+    ['Casa Álvarez', 88, 290],
+    ['Casa Rivera', 310, 290],
+    ['Casa Moreno', 560, 290],
+    ['Casa Beltrán', 760, 290],
+    ['Casa Navarro', 1040, 290],
+  ] as const;
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const [name, x, y] of signs) {
+    const width = 118;
+    ctx.fillStyle = '#5a4935';
+    ctx.fillRect(x - width / 2, y - 10, width, 23);
+    ctx.fillStyle = '#3e3429';
+    ctx.fillRect(x - width / 2 - 3, y - 13, 6, 29);
+    ctx.fillRect(x + width / 2 - 3, y - 13, 6, 29);
+    ctx.fillStyle = '#efe2bd';
+    ctx.font = 'bold 12px Georgia';
+    ctx.fillText(name, x, y + 2);
+  }
+  ctx.textAlign = 'start';
+  ctx.textBaseline = 'alphabetic';
 }
 
 function drawPlants(ctx: CanvasRenderingContext2D, world: VillageWorld, time: number): void {
