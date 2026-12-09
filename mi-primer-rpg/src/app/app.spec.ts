@@ -1,4 +1,5 @@
 import { Game, MAP, TILE } from './game';
+import { VillageWorld } from './world';
 
 describe('La aventura', () => {
   it('mantiene al jugador dentro de la mazmorra y fuera de las paredes', () => {
@@ -80,5 +81,45 @@ describe('La aventura', () => {
     game.usePotion();
     expect(game.player).toEqual(position);
     expect(game.potions).toBe(2);
+  });
+});
+
+describe('Pueblo Nuevo', () => {
+  it('abre la entrada secreta tras romper todas las plantas cercanas', () => {
+    const world = new VillageWorld();
+    world.player = { x: 268, y: 482 };
+    for (let i = 0; i < 3; i++) world.update(0, new Set(), false, true);
+    expect(world.plants.length).toBeLessThan(6);
+  });
+
+  it('genera una moneda al romper plantas y la recoge al acercarse', () => {
+    const world = new VillageWorld();
+    world.player = { x: 268, y: 482 };
+    for (let i = 0; i < 3; i++) world.update(0, new Set(), false, true);
+    expect(world.coins.length).toBeGreaterThanOrEqual(1);
+    world.update(0, new Set(), false, false);
+    expect(world.gold).toBeGreaterThan(25);
+  });
+
+  it('compra suministros y equipamiento si tiene oro suficiente', () => {
+    const world = new VillageWorld();
+    world.buyItem('potion');
+    expect(world.inventory.potion).toBe(2);
+    expect(world.gold).toBe(5);
+  });
+
+  it('permite elegir una recompensa única de la mazmorra', () => {
+    const world = new VillageWorld();
+    world.chooseDungeonReward('shield');
+    expect(world.inventory.shield).toBe(true);
+    expect(world.inventory.sword).toBe(false);
+    expect(world.inventory.axe).toBe(false);
+  });
+
+  it('abren las tiendas al estar cerca de sus edificios', () => {
+    const world = new VillageWorld();
+    world.player = { x: 545, y: 240 };
+    world.update(0, new Set(), true, false);
+    expect(world.activeShop?.kind).toBe('weapon');
   });
 });

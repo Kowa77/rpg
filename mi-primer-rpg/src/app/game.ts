@@ -25,8 +25,10 @@ export const MAP = [
 const center = (x: number, y: number): Point => ({ x: (x + 0.5) * TILE, y: (y + 0.5) * TILE });
 const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
 const vectors: Record<Direction, Point> = {
-  up: { x: 0, y: -1 }, down: { x: 0, y: 1 },
-  left: { x: -1, y: 0 }, right: { x: 1, y: 0 },
+  up: { x: 0, y: -1 },
+  down: { x: 0, y: 1 },
+  left: { x: -1, y: 0 },
+  right: { x: 1, y: 0 },
 };
 
 export class Game {
@@ -53,8 +55,12 @@ export class Game {
     this.createFloor();
   }
 
-  get dead(): boolean { return this.hp <= 0; }
-  get exitOpen(): boolean { return this.enemies.length === 0; }
+  get dead(): boolean {
+    return this.hp <= 0;
+  }
+  get exitOpen(): boolean {
+    return this.enemies.length === 0;
+  }
 
   update(dt: number, directions: ReadonlySet<Direction>, attacking: boolean): void {
     if (this.dead) return;
@@ -71,7 +77,7 @@ export class Game {
       this.facing = direction;
     }
     const length = Math.hypot(dx, dy);
-    if (length) this.move(this.player, dx / length * 110 * dt, dy / length * 110 * dt);
+    if (length) this.move(this.player, (dx / length) * 110 * dt, (dy / length) * 110 * dt);
     if (attacking) this.attack();
 
     for (const enemy of this.enemies) {
@@ -79,14 +85,20 @@ export class Game {
       const gap = distance(enemy, this.player);
       if (gap < 145 && gap > 22) {
         const speed = enemy.kind === 'slime' ? 39 : 52;
-        this.move(enemy, (this.player.x - enemy.x) / gap * speed * dt, (this.player.y - enemy.y) / gap * speed * dt);
+        this.move(
+          enemy,
+          ((this.player.x - enemy.x) / gap) * speed * dt,
+          ((this.player.y - enemy.y) / gap) * speed * dt,
+        );
       }
       if (distance(enemy, this.player) < 24 && enemy.cooldown === 0 && this.invulnerable === 0) {
         const damage = 8 + this.floor * 2;
         this.hp = Math.max(0, this.hp - damage);
         this.invulnerable = 0.8;
         enemy.cooldown = 1;
-        this.message = this.dead ? 'Has caído. Tu aventura puede comenzar de nuevo.' : `¡Te alcanzaron! Pierdes ${damage} de vida.`;
+        this.message = this.dead
+          ? 'Has caído. Tu aventura puede comenzar de nuevo.'
+          : `¡Te alcanzaron! Pierdes ${damage} de vida.`;
       }
     }
 
@@ -131,10 +143,12 @@ export class Game {
       if (Math.hypot(dx, dy) <= 48 && dx * direction.x + dy * direction.y >= 0) {
         enemy.hp -= this.attackPower;
         if (enemy.hp <= 0) {
-          this.enemies = this.enemies.filter(current => current !== enemy);
+          this.enemies = this.enemies.filter((current) => current !== enemy);
           this.gold += 10 + this.floor * 5;
           this.xp += 25;
-          this.message = this.exitOpen ? '¡Guardianes derrotados! La salida está abierta.' : 'Enemigo derrotado. Ganas experiencia y oro.';
+          this.message = this.exitOpen
+            ? '¡Guardianes derrotados! La salida está abierta.'
+            : 'Enemigo derrotado. Ganas experiencia y oro.';
           if (this.xp >= this.xpNext) {
             this.xp -= this.xpNext;
             this.xpNext = Math.round(this.xpNext * 1.4);
@@ -162,7 +176,10 @@ export class Game {
       { ...center(9, 10), hp, maxHp: hp, cooldown: 0, kind: 'slime' },
       { ...center(16, 11), hp, maxHp: hp, cooldown: 0, kind: 'goblin' },
     ];
-    this.chests = [{ ...center(5, 5), opened: false }, { ...center(16, 9), opened: false }];
+    this.chests = [
+      { ...center(5, 5), opened: false },
+      { ...center(16, 9), opened: false },
+    ];
   }
 
   private move(entity: Point, dx: number, dy: number): void {
@@ -172,9 +189,11 @@ export class Game {
 
   private canStand(x: number, y: number): boolean {
     const radius = 9;
-    return [-radius, radius].every(ox => [-radius, radius].every(oy => {
-      const row = MAP[Math.floor((y + oy) / TILE)];
-      return row !== undefined && row[Math.floor((x + ox) / TILE)] === '.';
-    }));
+    return [-radius, radius].every((ox) =>
+      [-radius, radius].every((oy) => {
+        const row = MAP[Math.floor((y + oy) / TILE)];
+        return row !== undefined && row[Math.floor((x + ox) / TILE)] === '.';
+      }),
+    );
   }
 }

@@ -1,3 +1,13 @@
-*{box-sizing:border-box}
-html{min-height:100%;background:#101a19}
-body{margin:0;min-width:320px;background:radial-gradient(ellipse at 50% 0,#293b32 0,#162321 48%,#101a19 100%);font-family:Arial,sans-serif}
+* {
+  box-sizing: border-box;
+}
+html {
+  min-height: 100%;
+  background: #101a19;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+  background: radial-gradient(ellipse at 50% 0, #293b32 0, #162321 48%, #101a19 100%);
+  font-family: Arial, sans-serif;
+}

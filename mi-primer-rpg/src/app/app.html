@@ -1,67 +1,288 @@
-@let game = gameState().game;
 <main class="shell">
   <header class="masthead">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">✦</span>
-      <div><p class="eyebrow">UNA AVENTURA PIXEL ART</p><h1>Las profundidades</h1></div>
+      <div>
+        <p class="eyebrow">{{ scene() === 'village' ? 'PUEBLO NUEVO' : 'PRIMERA MAZMORRA' }}</p>
+        <h1>{{ scene() === 'village' ? 'Las tierras de Aldora' : 'Las profundidades' }}</h1>
+      </div>
     </div>
-    <div class="chapter"><span>CAPÍTULO I</span><strong>La mazmorra olvidada</strong></div>
+    <div class="chapter">
+      <span>{{ scene() === 'village' ? 'CAPÍTULO I' : 'PISO ' + game.floor }}</span>
+      <strong>{{
+        scene() === 'village' ? 'El comienzo del viaje' : 'La mazmorra olvidada'
+      }}</strong>
+    </div>
   </header>
 
   <div class="layout">
-    <section class="game-panel" aria-label="Mazmorra">
+    <section class="game-panel" aria-label="Escenario del juego">
       <div class="panel-top">
-        <div><span class="status-dot"></span> EXPLORACIÓN <span class="divider">/</span> PISO {{ game.floor }}</div>
-        <span class="floor-tag">✦ &nbsp; LA MAZMORRA OLVIDADA</span>
+        <div>
+          <span class="status-dot"></span>
+          {{ scene() === 'village' ? 'EXPLORACIÓN · PUEBLO' : 'EXPLORACIÓN · MAZMORRA' }}
+          <span class="divider">/</span>
+          {{ scene() === 'village' ? 'DÍA 1' : 'PISO ' + game.floor }}
+        </div>
+        @if (scene() === 'village') {
+          <span class="floor-tag">◆ {{ world.gold }} MONEDAS</span>
+        } @else {
+          <span class="floor-tag">{{ game.enemies.length }} GUARDIANES</span>
+        }
       </div>
+
       <div class="canvas-wrap">
-        <canvas #canvas width="640" height="480" aria-label="Mapa de la mazmorra. Usa las flechas o WASD para moverte y espacio para atacar."></canvas>
-        @if (game.dead) {
+        <canvas #canvas width="960" height="600" aria-label="Escenario del juego"></canvas>
+
+        @if (scene() === 'village' && bridgeMessage()) {
+          <button class="bridge-prompt" (click)="enterDungeon()">{{ bridgeMessage() }}</button>
+        }
+
+        @if (game.dead && scene() === 'dungeon') {
           <div class="overlay">
             <span class="overlay-icon">✦</span>
             <h2>Tu aventura termina aquí</h2>
-            <p>Alcanzaste el piso {{ game.floor }}. Las profundidades te esperan de nuevo.</p>
-            <button class="primary" (click)="reset()">VOLVER A INTENTAR</button>
+            <p>Las profundidades te esperan de nuevo.</p>
+            <button class="primary" (click)="returnToVillage()">VOLVER AL PUEBLO</button>
+          </div>
+        }
+
+        @if (shopOpen()) {
+          <div class="overlay shop-overlay">
+            <button class="close" aria-label="Cerrar tienda" (click)="closeShop()">×</button>
+            <p class="shop-type">{{ world.activeShop?.subtitle }}</p>
+            <h2>{{ world.activeShop?.name }}</h2>
+            @if (world.activeShop?.kind === 'weapon') {
+              <div class="shop-grid">
+                <button (click)="buyItem('ironSword')">
+                  <span>⚔</span><strong>Espada de hierro</strong><small>80 ◆</small>
+                </button>
+                <button (click)="buyItem('woodShield')">
+                  <span>◆</span><strong>Escudo de madera</strong><small>65 ◆</small>
+                </button>
+              </div>
+            } @else if (world.activeShop?.kind === 'medicine') {
+              <div class="shop-grid">
+                <button (click)="buyItem('potion')">
+                  <span>✚</span><strong>Poción de vida</strong><small>20 ◆</small>
+                </button>
+              </div>
+            } @else {
+              <div class="shop-grid">
+                <button (click)="buyItem('food')">
+                  <span>◆</span><strong>Provisiones</strong><small>10 ◆</small>
+                </button>
+              </div>
+            }
+          </div>
+        }
+
+        @if (rewardOpen()) {
+          <div class="overlay reward-overlay">
+            <p class="shop-type">MAZMORRA COMPLETADA</p>
+            <h2>Elige tu recompensa</h2>
+            <p class="reward-copy">
+              La primera aventura ha terminado. Solo puedes conservar una de estas reliquias al
+              regresar al pueblo.
+            </p>
+            <div class="shop-grid">
+              <button (click)="chooseReward('sword')">
+                <span>⚔</span><strong>Espada antigua</strong><small>ATAQUE +12</small>
+              </button>
+              <button (click)="chooseReward('shield')">
+                <span>⬟</span><strong>Escudo de bronce</strong><small>DEFENSA</small>
+              </button>
+              <button (click)="chooseReward('axe')">
+                <span>⌁</span><strong>Hacha de pionero</strong><small>FUERZA</small>
+              </button>
+            </div>
           </div>
         }
       </div>
+
       <div class="game-footer">
-        <div><span class="footer-label">OBJETIVO</span><strong>{{ game.exitOpen ? 'Encuentra la salida' : 'Derrota a los guardianes' }}</strong></div>
-        <span class="remaining">{{ game.enemies.length }} guardianes restantes</span>
+        @if (scene() === 'village') {
+          <div>
+            <span class="footer-label">OBJETIVO</span
+            ><strong>{{
+              world.dungeonAccess ? 'Entra bajo el puente' : 'Descubre la entrada secreta'
+            }}</strong>
+          </div>
+          <span class="remaining">{{ world.nearbyBuilding?.name || worldMessage() }}</span>
+        } @else {
+          <div>
+            <span class="footer-label">OBJETIVO</span
+            ><strong>{{
+              game.exitOpen ? 'Encuentra la salida' : 'Derrota a los guardianes'
+            }}</strong>
+          </div>
+          <span class="remaining">{{ game.enemies.length }} guardianes restantes</span>
+        }
       </div>
+
       <div class="touch-controls" aria-label="Controles táctiles">
-        <div class="dpad">
-          <button class="up" aria-label="Mover arriba" (pointerdown)="directionDown('up', $event)" (pointerup)="directionUp('up')" (pointercancel)="directionUp('up')" (lostpointercapture)="directionUp('up')">▲</button>
-          <button class="left" aria-label="Mover izquierda" (pointerdown)="directionDown('left', $event)" (pointerup)="directionUp('left')" (pointercancel)="directionUp('left')" (lostpointercapture)="directionUp('left')">◀</button>
-          <button class="down" aria-label="Mover abajo" (pointerdown)="directionDown('down', $event)" (pointerup)="directionUp('down')" (pointercancel)="directionUp('down')" (lostpointercapture)="directionUp('down')">▼</button>
-          <button class="right" aria-label="Mover derecha" (pointerdown)="directionDown('right', $event)" (pointerup)="directionUp('right')" (pointercancel)="directionUp('right')" (lostpointercapture)="directionUp('right')">▶</button>
-        </div>
-        <button class="attack-touch" aria-label="Atacar" (pointerdown)="attackDown($event)" (pointerup)="touchAttackEnd()" (pointercancel)="touchAttackEnd()" (lostpointercapture)="touchAttackEnd()">⚔<small>ATACAR</small></button>
+        @if (scene() === 'village') {
+          <div class="dpad">
+            <button
+              class="up"
+              (pointerdown)="worldDirectionDown('up', $event)"
+              (pointerup)="worldDirectionUp('up')"
+            >
+              ▲
+            </button>
+            <button
+              class="left"
+              (pointerdown)="worldDirectionDown('left', $event)"
+              (pointerup)="worldDirectionUp('left')"
+            >
+              ◀
+            </button>
+            <button
+              class="down"
+              (pointerdown)="worldDirectionDown('down', $event)"
+              (pointerup)="worldDirectionUp('down')"
+            >
+              ▼
+            </button>
+            <button
+              class="right"
+              (pointerdown)="worldDirectionDown('right', $event)"
+              (pointerup)="worldDirectionUp('right')"
+            >
+              ▶
+            </button>
+          </div>
+        } @else {
+          <div class="dpad">
+            <button
+              class="up"
+              (pointerdown)="dungeonDirectionDown('up', $event)"
+              (pointerup)="dungeonDirectionUp('up')"
+            >
+              ▲
+            </button>
+            <button
+              class="left"
+              (pointerdown)="dungeonDirectionDown('left', $event)"
+              (pointerup)="dungeonDirectionUp('left')"
+            >
+              ◀
+            </button>
+            <button
+              class="down"
+              (pointerdown)="dungeonDirectionDown('down', $event)"
+              (pointerup)="dungeonDirectionUp('down')"
+            >
+              ▼
+            </button>
+            <button
+              class="right"
+              (pointerdown)="dungeonDirectionDown('right', $event)"
+              (pointerup)="dungeonDirectionUp('right')"
+            >
+              ▶
+            </button>
+          </div>
+        }
+        <button
+          class="attack-touch"
+          (pointerdown)="attackDown($event)"
+          (pointerup)="touchAttackEnd()"
+          (pointercancel)="touchAttackEnd()"
+        >
+          ⚔<small>ATACAR</small>
+        </button>
       </div>
     </section>
 
     <aside class="sidebar">
       <section class="hero-card">
-        <div class="section-title"><span>✦ &nbsp; TU HÉROE</span><span class="level">NIVEL {{ game.level }}</span></div>
-        <div class="hero-heading"><div class="portrait" aria-hidden="true"><span>⚔</span></div><div><h2>Aventurero</h2><p>Explorador de las profundidades</p></div></div>
-        <div class="bar-label"><span>VIDA</span><strong>{{ game.hp }} <i>/ {{ game.maxHp }}</i></strong></div>
-        <div class="meter"><div class="health" [style.width.%]="game.hp / game.maxHp * 100"></div></div>
-        <div class="bar-label xp-label"><span>EXPERIENCIA</span><strong>{{ game.xp }} <i>/ {{ game.xpNext }}</i></strong></div>
-        <div class="meter small"><div class="experience" [style.width.%]="game.xp / game.xpNext * 100"></div></div>
-        <div class="stats"><div><span>ATAQUE</span><strong>⚔ {{ game.attackPower }}</strong></div><div><span>ORO</span><strong class="gold">◆ {{ game.gold }}</strong></div></div>
+        <div class="section-title">
+          <span>✦ &nbsp; TU HÉROE</span
+          ><span class="level">NIVEL {{ scene() === 'dungeon' ? game.level : 1 }}</span>
+        </div>
+        <div class="hero-heading">
+          <div class="portrait" aria-hidden="true"><span>⚔</span></div>
+          <div>
+            <h2>Aventurero</h2>
+            <p>Explorador de Pueblo Nuevo</p>
+          </div>
+        </div>
+        <div class="bar-label">
+          <span>VIDA</span
+          ><strong
+            >{{ scene() === 'dungeon' ? game.hp : 100 }}
+            <i>/ {{ scene() === 'dungeon' ? game.maxHp : 100 }}</i></strong
+          >
+        </div>
+        <div class="meter">
+          <div
+            class="health"
+            [style.width.%]="scene() === 'dungeon' ? (game.hp / game.maxHp) * 100 : 100"
+          ></div>
+        </div>
+        <div class="stats">
+          <div>
+            <span>MONEDERO</span><strong class="gold">◆ {{ world.gold }}</strong>
+          </div>
+          <div>
+            <span>EQUIPO</span
+            ><strong>{{
+              world.inventory.sword
+                ? 'ESPADA'
+                : world.inventory.axe
+                  ? 'HACHA'
+                  : world.inventory.shield
+                    ? 'ESCUDO'
+                    : 'BÁSICO'
+            }}</strong>
+          </div>
+        </div>
       </section>
 
       <section class="supplies">
-        <div class="section-title"><span>✦ &nbsp; SUMINISTROS</span></div>
-        <div class="potion-row"><div class="potion-icon" aria-hidden="true">✚</div><div><strong>Poción de vida</strong><p>Restaura 40% de tu vida</p></div><b>× {{ game.potions }}</b></div>
-        <div class="supply-actions"><button (click)="game.usePotion()" [disabled]="game.dead || game.potions === 0 || game.hp === game.maxHp">USAR <kbd>Q</kbd></button><button (click)="game.buyPotion()" [disabled]="game.dead || game.gold < 20">COMPRAR · 20 ◆</button></div>
+        <div class="section-title"><span>✦ &nbsp; MOCHILA</span></div>
+        <div class="potion-row">
+          <div class="potion-icon" aria-hidden="true">✚</div>
+          <div>
+            <strong>Pociones</strong>
+            <p>Restaura vida</p>
+          </div>
+          <b>× {{ scene() === 'dungeon' ? game.potions : world.inventory.potion }}</b>
+        </div>
+        @if (scene() === 'dungeon') {
+          <div class="supply-actions">
+            <button (click)="game.usePotion()">USAR · Q</button>
+            <button (click)="returnToVillage()">SALIR</button>
+          </div>
+        }
       </section>
 
       <section class="journal">
         <div class="section-title"><span>✦ &nbsp; DIARIO DE AVENTURA</span></div>
-        <p aria-live="polite">{{ game.message }}</p>
+        <p aria-live="polite">{{ worldMessage() }}</p>
       </section>
-      <section class="help"><span>CONTROLES</span><p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o flechas para moverte</p><p><kbd>ESPACIO</kbd> atacar &nbsp; <kbd>Q</kbd> curar</p></section>
+
+      <section class="profile-card">
+        <div class="section-title"><span>✦ &nbsp; PERFIL</span></div>
+        @if (firebase.user(); as user) {
+          <strong>{{ user.displayName || 'Aventurero' }}</strong>
+          <p>{{ firebase.status() }}</p>
+          <div class="profile-actions">
+            <button (click)="saveProfile()">GUARDAR</button>
+            <button (click)="logoutFirebase()">SALIR</button>
+          </div>
+        } @else {
+          <p>{{ firebase.status() }}</p>
+          <button class="google-login" (click)="loginFirebase()">INICIAR CON GOOGLE</button>
+        }
+      </section>
+
+      <section class="help">
+        <span>CONTROLES</span>
+        <p><kbd>WASD</kbd> o flechas para moverte</p>
+        <p><kbd>ESPACIO</kbd> golpear &nbsp; <kbd>E</kbd> interactuar</p>
+      </section>
     </aside>
   </div>
   <footer>✦ &nbsp; CADA PASO ES UNA NUEVA HISTORIA &nbsp; ✦</footer>
