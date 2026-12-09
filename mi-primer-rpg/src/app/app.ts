@@ -6,6 +6,7 @@ import {
   OnDestroy,
   signal,
   ViewChild,
+  effect,
 } from '@angular/core';
 import { Direction, Game } from './game';
 import { renderGame } from './game-renderer';
@@ -36,6 +37,17 @@ export class App implements AfterViewInit, OnDestroy {
   private animation = 0;
   private lastTime = 0;
   private dungeonCompleted = false;
+  private profileLoaded = false;
+
+  constructor() {
+    effect(() => {
+      const user = this.firebase.user();
+      if (user && !this.profileLoaded) {
+        this.profileLoaded = true;
+        void this.loadProfile();
+      }
+    });
+  }
 
   ngAfterViewInit(): void {
     const context = this.canvas.nativeElement.getContext('2d');

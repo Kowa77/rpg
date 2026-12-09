@@ -38,7 +38,10 @@ export class FirebaseService {
       });
       void getRedirectResult(auth)
         .then((result) => {
-          if (result?.user) this.status.set('Inicio con Google completado');
+          if (result?.user) {
+            this.user.set(result.user);
+            this.status.set('Inicio con Google completado');
+          }
         })
         .catch((error: unknown) => this.handleAuthError(error));
     }
