@@ -1,94 +1,68 @@
-<main class="arena">
-  <!-- Barra Superior -->
-  <header class="top-bar">
-    <span>🏰 Piso <strong>{{ dungeon.floor() }}</strong></span>
-    <span>Nv. <strong>{{ combat.player().level }}</strong></span>
-    <span>💰 <strong>{{ combat.player().gold }}</strong></span>
+@let game = gameState().game;
+<main class="shell">
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">✦</span>
+      <div><p class="eyebrow">UNA AVENTURA PIXEL ART</p><h1>Las profundidades</h1></div>
+    </div>
+    <div class="chapter"><span>CAPÍTULO I</span><strong>La mazmorra olvidada</strong></div>
   </header>
 
-  <!-- Estado del Héroe (Siempre visible) -->
-  <section class="card player">
-    <div class="player-header">
-      <strong>{{ combat.player().icon }} {{ combat.player().name }}</strong>
-      <span>⚔️ {{ combat.player().attack }} | 🧪 {{ combat.potions() }}</span>
-    </div>
-    <div class="hp-bar">
-      <div class="hp-fill player-fill" [style.width.%]="combat.playerHpPercent()"></div>
-    </div>
-    <small>HP: {{ combat.player().hp }} / {{ combat.player().maxHp }} | XP: {{ combat.player().xp }}/{{ combat.player().xpToNextLevel }}</small>
-  </section>
-
-  <!-- VISTA 1: EN COMBATE -->
-  @if (dungeon.inCombat()) {
-    <section class="card enemy">
-      <h2>{{ combat.enemy().icon }} {{ combat.enemy().name }}</h2>
-      <div class="hp-bar">
-        <div class="hp-fill enemy-fill" [style.width.%]="combat.enemyHpPercent()"></div>
+  <div class="layout">
+    <section class="game-panel" aria-label="Mazmorra">
+      <div class="panel-top">
+        <div><span class="status-dot"></span> EXPLORACIÓN <span class="divider">/</span> PISO {{ game.floor }}</div>
+        <span class="floor-tag">✦ &nbsp; LA MAZMORRA OLVIDADA</span>
       </div>
-      <p>HP: <strong>{{ combat.enemy().hp }} / {{ combat.enemy().maxHp }}</strong> | ⚔️ {{ combat.enemy().attack }}</p>
+      <div class="canvas-wrap">
+        <canvas #canvas width="640" height="480" aria-label="Mapa de la mazmorra. Usa las flechas o WASD para moverte y espacio para atacar."></canvas>
+        @if (game.dead) {
+          <div class="overlay">
+            <span class="overlay-icon">✦</span>
+            <h2>Tu aventura termina aquí</h2>
+            <p>Alcanzaste el piso {{ game.floor }}. Las profundidades te esperan de nuevo.</p>
+            <button class="primary" (click)="reset()">VOLVER A INTENTAR</button>
+          </div>
+        }
+      </div>
+      <div class="game-footer">
+        <div><span class="footer-label">OBJETIVO</span><strong>{{ game.exitOpen ? 'Encuentra la salida' : 'Derrota a los guardianes' }}</strong></div>
+        <span class="remaining">{{ game.enemies.length }} guardianes restantes</span>
+      </div>
+      <div class="touch-controls" aria-label="Controles táctiles">
+        <div class="dpad">
+          <button class="up" aria-label="Mover arriba" (pointerdown)="directionDown('up', $event)" (pointerup)="directionUp('up')" (pointercancel)="directionUp('up')" (lostpointercapture)="directionUp('up')">▲</button>
+          <button class="left" aria-label="Mover izquierda" (pointerdown)="directionDown('left', $event)" (pointerup)="directionUp('left')" (pointercancel)="directionUp('left')" (lostpointercapture)="directionUp('left')">◀</button>
+          <button class="down" aria-label="Mover abajo" (pointerdown)="directionDown('down', $event)" (pointerup)="directionUp('down')" (pointercancel)="directionUp('down')" (lostpointercapture)="directionUp('down')">▼</button>
+          <button class="right" aria-label="Mover derecha" (pointerdown)="directionDown('right', $event)" (pointerup)="directionUp('right')" (pointercancel)="directionUp('right')" (lostpointercapture)="directionUp('right')">▶</button>
+        </div>
+        <button class="attack-touch" aria-label="Atacar" (pointerdown)="attackDown($event)" (pointerup)="touchAttackEnd()" (pointercancel)="touchAttackEnd()" (lostpointercapture)="touchAttackEnd()">⚔<small>ATACAR</small></button>
+      </div>
     </section>
 
-    <div class="actions">
-      @if (!combat.isCombatOver()) {
-        <button (click)="combat.attack()">⚔️ Atacar</button>
-        <button class="potion-btn" (click)="combat.usePotion()" [disabled]="combat.potions() === 0">
-          🧪 Curar ({{ combat.potions() }})
-        </button>
-      } @else if (combat.isEnemyDead()) {
-        <button class="next-btn" (click)="dungeon.finishCombat()">🗺️ Volver al Mapa</button>
-      } @else {
-        <button (click)="dungeon.resetDungeon()">🔄 Reiniciar Aventura</button>
-      }
-    </div>
-  }
+    <aside class="sidebar">
+      <section class="hero-card">
+        <div class="section-title"><span>✦ &nbsp; TU HÉROE</span><span class="level">NIVEL {{ game.level }}</span></div>
+        <div class="hero-heading"><div class="portrait" aria-hidden="true"><span>⚔</span></div><div><h2>Aventurero</h2><p>Explorador de las profundidades</p></div></div>
+        <div class="bar-label"><span>VIDA</span><strong>{{ game.hp }} <i>/ {{ game.maxHp }}</i></strong></div>
+        <div class="meter"><div class="health" [style.width.%]="game.hp / game.maxHp * 100"></div></div>
+        <div class="bar-label xp-label"><span>EXPERIENCIA</span><strong>{{ game.xp }} <i>/ {{ game.xpNext }}</i></strong></div>
+        <div class="meter small"><div class="experience" [style.width.%]="game.xp / game.xpNext * 100"></div></div>
+        <div class="stats"><div><span>ATAQUE</span><strong>⚔ {{ game.attackPower }}</strong></div><div><span>ORO</span><strong class="gold">◆ {{ game.gold }}</strong></div></div>
+      </section>
 
-  <!-- VISTA 2: EXPLORANDO LA MAZMORRA -->
-  @else {
-    <div class="dungeon-grid">
-      @for (row of dungeon.grid(); track $index) {
-        <div class="dungeon-row">
-          @for (tile of row; track tile.x) {
-            <button
-              class="tile"
-              [class.revealed]="tile.revealed"
-              [class.movable]="dungeon.canMoveTo(tile.x, tile.y)"
-              [class.current]="dungeon.playerPos().x === tile.x && dungeon.playerPos().y === tile.y"
-              (click)="dungeon.movePlayer(tile.x, tile.y)">
-              {{ getTileIcon(tile) }}
-            </button>
-          }
-        </div>
-      }
-    </div>
+      <section class="supplies">
+        <div class="section-title"><span>✦ &nbsp; SUMINISTROS</span></div>
+        <div class="potion-row"><div class="potion-icon" aria-hidden="true">✚</div><div><strong>Poción de vida</strong><p>Restaura 40% de tu vida</p></div><b>× {{ game.potions }}</b></div>
+        <div class="supply-actions"><button (click)="game.usePotion()" [disabled]="game.dead || game.potions === 0 || game.hp === game.maxHp">USAR <kbd>Q</kbd></button><button (click)="game.buyPotion()" [disabled]="game.dead || game.gold < 20">COMPRAR · 20 ◆</button></div>
+      </section>
 
-    <!-- Botones de Exploración -->
-    <div class="actions">
-      @if (combat.isPlayerDead()) {
-        <button (click)="dungeon.resetDungeon()">🔄 Reiniciar Aventura</button>
-      } @else {
-        <button
-          class="potion-btn"
-          (click)="combat.usePotion()"
-          [disabled]="combat.potions() === 0 || combat.player().hp === combat.player().maxHp">
-          🧪 Curar ({{ combat.potions() }})
-        </button>
-        <button
-          class="buy-btn"
-          (click)="combat.buyPotion()"
-          [disabled]="combat.player().gold < combat.potionCost">
-          🛒 Poción ({{ combat.potionCost }}💰)
-        </button>
-        @if (dungeon.grid()[dungeon.playerPos().y][dungeon.playerPos().x].type === 'exit') {
-          <button class="next-btn" (click)="dungeon.descendFloor()">⬇️ Bajar Piso</button>
-        }
-      }
-    </div>
-  }
-
-  <!-- Registro de eventos -->
-  <div class="combat-log">
-    @for (msg of combat.logs(); track $index) {
-      <p>{{ msg }}</p>
-    }
+      <section class="journal">
+        <div class="section-title"><span>✦ &nbsp; DIARIO DE AVENTURA</span></div>
+        <p aria-live="polite">{{ game.message }}</p>
+      </section>
+      <section class="help"><span>CONTROLES</span><p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o flechas para moverte</p><p><kbd>ESPACIO</kbd> atacar &nbsp; <kbd>Q</kbd> curar</p></section>
+    </aside>
   </div>
+  <footer>✦ &nbsp; CADA PASO ES UNA NUEVA HISTORIA &nbsp; ✦</footer>
 </main>
