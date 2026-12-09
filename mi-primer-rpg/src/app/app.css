@@ -128,12 +128,6 @@ canvas {
   height: auto;
   image-rendering: pixelated;
 }
-.game-host,
-.game-host canvas {
-  display: block;
-  width: 100% !important;
-  height: auto !important;
-}
 .game-footer {
   justify-content: space-between;
   gap: 10px;

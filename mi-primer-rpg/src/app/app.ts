@@ -13,8 +13,6 @@ import { renderGame } from './game-renderer';
 import { Direction as WorldDirection, VillageWorld } from './world';
 import { renderVillage } from './world-renderer';
 import { FirebaseService } from './services/firebase.service';
-import Phaser from 'phaser';
-import { VillageScene } from './phaser/village.scene';
 
 @Component({
   selector: 'app-root',
@@ -22,8 +20,7 @@ import { VillageScene } from './phaser/village.scene';
   styleUrl: './app.css',
 })
 export class App implements AfterViewInit, OnDestroy {
-  @ViewChild('gameHost') gameHost!: ElementRef<HTMLDivElement>;
-  @ViewChild('canvas') canvas?: ElementRef<HTMLCanvasElement>;
+  @ViewChild('canvas') canvas!: ElementRef<HTMLCanvasElement>;
   game = new Game();
   world = new VillageWorld();
   readonly scene = signal<'village' | 'dungeon'>('village');
@@ -41,7 +38,6 @@ export class App implements AfterViewInit, OnDestroy {
   private lastTime = 0;
   private dungeonCompleted = false;
   private profileLoaded = false;
-  private phaserGame: Phaser.Game | null = null;
 
   constructor() {
     effect(() => {
@@ -54,50 +50,49 @@ export class App implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    this.startPhaser();
+    const context = this.canvas.nativeElement.getContext('2d');
+    if (!context) throw new Error('No se pudo iniciar el lienzo del juego.');
+    this.setCanvasSize();
+
     const loop = (time: number): void => {
-      if (this.scene() === 'dungeon') {
-        const dt = this.lastTime ? Math.min((time - this.lastTime) / 1000, 0.05) : 0;
-        this.lastTime = time;
-        this.updateDungeon(dt);
-        const context = this.canvas?.nativeElement.getContext('2d');
-        if (context) renderGame(context, this.game, time);
+      const dt = this.lastTime ? Math.min((time - this.lastTime) / 1000, 0.05) : 0;
+      this.lastTime = time;
+      if (this.scene() === 'village') {
+        this.updateVillage(dt);
+        context.clearRect(0, 0, this.canvas.nativeElement.width, this.canvas.nativeElement.height);
+        context.save();
+        const cameraX = Math.max(
+          0,
+          Math.min(
+            1280 - this.canvas.nativeElement.width,
+            this.world.player.x - this.canvas.nativeElement.width / 2,
+          ),
+        );
+        const cameraY = Math.max(
+          0,
+          Math.min(
+            800 - this.canvas.nativeElement.height,
+            this.world.player.y - this.canvas.nativeElement.height / 2,
+          ),
+        );
+        context.translate(-cameraX, -cameraY);
+        renderVillage(context, this.world, time);
+        context.restore();
       } else {
-        this.lastTime = time;
+        this.updateDungeon(dt);
+        renderGame(context, this.game, time);
       }
+      this.worldMessage.set(this.world.message);
       this.animation = requestAnimationFrame(loop);
     };
     this.animation = requestAnimationFrame(loop);
   }
 
   ngOnDestroy(): void {
-    this.phaserGame?.destroy(true);
     cancelAnimationFrame(this.animation);
   }
 
-  private startPhaser(): void {
-    const host = this.gameHost.nativeElement;
-    this.phaserGame = new Phaser.Game({
-      type: Phaser.AUTO,
-      width: 960,
-      height: 600,
-      parent: host,
-      backgroundColor: '#547766',
-      physics: {
-        default: 'arcade',
-        arcade: { debug: false },
-      },
-      scale: {
-        mode: Phaser.Scale.FIT,
-        autoCenter: Phaser.Scale.CENTER_BOTH,
-      },
-      render: { antialias: true, pixelArt: false, roundPixels: false },
-      scene: [VillageScene],
-    });
-  }
-
   private setCanvasSize(): void {
-    if (!this.canvas) return;
     if (this.scene() === 'village') {
       this.canvas.nativeElement.width = 960;
       this.canvas.nativeElement.height = 600;
