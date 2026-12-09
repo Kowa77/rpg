@@ -32,7 +32,11 @@
       </div>
 
       <div class="canvas-wrap">
-        <canvas #canvas width="960" height="600" aria-label="Escenario del juego"></canvas>
+        @if (scene() === 'village') {
+          <div #gameHost class="game-host" aria-label="Pueblo Nuevo"></div>
+        } @else {
+          <canvas #canvas width="640" height="480" aria-label="Mazmorra"></canvas>
+        }
 
         @if (scene() === 'village' && bridgeMessage()) {
           <button class="bridge-prompt" (click)="enterDungeon()">{{ bridgeMessage() }}</button>
