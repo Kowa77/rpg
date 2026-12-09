@@ -176,7 +176,7 @@ export class App implements AfterViewInit, OnDestroy {
 
   async loginFirebase(): Promise<void> {
     await this.firebase.login();
-    await this.loadProfile();
+    if (this.firebase.user()) await this.loadProfile();
   }
 
   async logoutFirebase(): Promise<void> {
