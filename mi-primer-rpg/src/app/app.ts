@@ -71,7 +71,7 @@ export class App implements AfterViewInit, OnDestroy {
         const cameraY = Math.max(
           0,
           Math.min(
-            800 - this.canvas.nativeElement.height,
+            896 - this.canvas.nativeElement.height,
             this.world.player.y - this.canvas.nativeElement.height / 2,
           ),
         );
@@ -122,9 +122,10 @@ export class App implements AfterViewInit, OnDestroy {
 
     const atBridge =
       this.world.dungeonAccess &&
-      this.world.player.x > 624 &&
-      this.world.player.x < 676 &&
-      this.world.player.y > 610;
+      this.world.player.x > 920 &&
+      this.world.player.x < 1020 &&
+      this.world.player.y > 620 &&
+      this.world.player.y < 700;
     this.bridgeMessage.set(atBridge ? 'PULSA E PARA ENTRAR' : '');
     if (atBridge && this.keys.has('e')) this.enterDungeon();
   }

@@ -15,7 +15,7 @@ export type WorldBuilding = {
 export type Plant = { x: number; y: number; hits: number };
 
 export const WORLD_WIDTH = 1280;
-export const WORLD_HEIGHT = 800;
+export const WORLD_HEIGHT = 896;
 
 export class VillageWorld {
   player = { x: 640, y: 500 };
@@ -189,17 +189,7 @@ export class VillageWorld {
 
   private canStand(x: number, y: number): boolean {
     if (x < 20 || x > WORLD_WIDTH - 20 || y < 250 || y > WORLD_HEIGHT - 25) return false;
-    for (const building of this.buildings) {
-      if (
-        x > building.x - 12 &&
-        x < building.x + building.w + 12 &&
-        y > building.y - 12 &&
-        y < building.y + building.h + 12
-      )
-        return false;
-    }
-    if (y > 610 && y < 690 && (x < 230 || x > 1000)) return false;
-    if (y > 610 && y < 690 && x > 300 && x < 930 && (x < 348 || x > 882)) return false;
+    if (x > 935 && x < 1005 && y > 310 && y < 640) return false;
     return true;
   }
 
