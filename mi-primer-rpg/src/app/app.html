@@ -1,0 +1,94 @@
+<main class="arena">
+  <!-- Barra Superior -->
+  <header class="top-bar">
+    <span>🏰 Piso <strong>{{ dungeon.floor() }}</strong></span>
+    <span>Nv. <strong>{{ combat.player().level }}</strong></span>
+    <span>💰 <strong>{{ combat.player().gold }}</strong></span>
+  </header>
+
+  <!-- Estado del Héroe (Siempre visible) -->
+  <section class="card player">
+    <div class="player-header">
+      <strong>{{ combat.player().icon }} {{ combat.player().name }}</strong>
+      <span>⚔️ {{ combat.player().attack }} | 🧪 {{ combat.potions() }}</span>
+    </div>
+    <div class="hp-bar">
+      <div class="hp-fill player-fill" [style.width.%]="combat.playerHpPercent()"></div>
+    </div>
+    <small>HP: {{ combat.player().hp }} / {{ combat.player().maxHp }} | XP: {{ combat.player().xp }}/{{ combat.player().xpToNextLevel }}</small>
+  </section>
+
+  <!-- VISTA 1: EN COMBATE -->
+  @if (dungeon.inCombat()) {
+    <section class="card enemy">
+      <h2>{{ combat.enemy().icon }} {{ combat.enemy().name }}</h2>
+      <div class="hp-bar">
+        <div class="hp-fill enemy-fill" [style.width.%]="combat.enemyHpPercent()"></div>
+      </div>
+      <p>HP: <strong>{{ combat.enemy().hp }} / {{ combat.enemy().maxHp }}</strong> | ⚔️ {{ combat.enemy().attack }}</p>
+    </section>
+
+    <div class="actions">
+      @if (!combat.isCombatOver()) {
+        <button (click)="combat.attack()">⚔️ Atacar</button>
+        <button class="potion-btn" (click)="combat.usePotion()" [disabled]="combat.potions() === 0">
+          🧪 Curar ({{ combat.potions() }})
+        </button>
+      } @else if (combat.isEnemyDead()) {
+        <button class="next-btn" (click)="dungeon.finishCombat()">🗺️ Volver al Mapa</button>
+      } @else {
+        <button (click)="dungeon.resetDungeon()">🔄 Reiniciar Aventura</button>
+      }
+    </div>
+  }
+
+  <!-- VISTA 2: EXPLORANDO LA MAZMORRA -->
+  @else {
+    <div class="dungeon-grid">
+      @for (row of dungeon.grid(); track $index) {
+        <div class="dungeon-row">
+          @for (tile of row; track tile.x) {
+            <button
+              class="tile"
+              [class.revealed]="tile.revealed"
+              [class.movable]="dungeon.canMoveTo(tile.x, tile.y)"
+              [class.current]="dungeon.playerPos().x === tile.x && dungeon.playerPos().y === tile.y"
+              (click)="dungeon.movePlayer(tile.x, tile.y)">
+              {{ getTileIcon(tile) }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Botones de Exploración -->
+    <div class="actions">
+      @if (combat.isPlayerDead()) {
+        <button (click)="dungeon.resetDungeon()">🔄 Reiniciar Aventura</button>
+      } @else {
+        <button
+          class="potion-btn"
+          (click)="combat.usePotion()"
+          [disabled]="combat.potions() === 0 || combat.player().hp === combat.player().maxHp">
+          🧪 Curar ({{ combat.potions() }})
+        </button>
+        <button
+          class="buy-btn"
+          (click)="combat.buyPotion()"
+          [disabled]="combat.player().gold < combat.potionCost">
+          🛒 Poción ({{ combat.potionCost }}💰)
+        </button>
+        @if (dungeon.grid()[dungeon.playerPos().y][dungeon.playerPos().x].type === 'exit') {
+          <button class="next-btn" (click)="dungeon.descendFloor()">⬇️ Bajar Piso</button>
+        }
+      }
+    </div>
+  }
+
+  <!-- Registro de eventos -->
+  <div class="combat-log">
+    @for (msg of combat.logs(); track $index) {
+      <p>{{ msg }}</p>
+    }
+  </div>
+</main>
