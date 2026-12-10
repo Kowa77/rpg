@@ -88,14 +88,14 @@ describe('Pueblo Nuevo', () => {
   it('abre la entrada secreta tras romper todas las plantas cercanas', () => {
     const world = new VillageWorld();
     world.player = { x: 268, y: 482 };
-    for (let i = 0; i < 3; i++) world.update(0, new Set(), false, true);
+    for (let i = 0; i < 3; i++) world.update(0.35, new Set(), false, true);
     expect(world.plants.length).toBeLessThan(6);
   });
 
   it('genera una moneda al romper plantas y la recoge al acercarse', () => {
     const world = new VillageWorld();
     world.player = { x: 268, y: 482 };
-    for (let i = 0; i < 3; i++) world.update(0, new Set(), false, true);
+    for (let i = 0; i < 3; i++) world.update(0.35, new Set(), false, true);
     expect(world.coins.length).toBeGreaterThanOrEqual(1);
     world.update(0, new Set(), false, false);
     expect(world.gold).toBeGreaterThan(25);

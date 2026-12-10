@@ -13,6 +13,7 @@ export type WorldBuilding = {
 };
 
 export type Plant = { x: number; y: number; hits: number };
+type CollisionRect = { x: number; y: number; w: number; h: number };
 
 export const WORLD_WIDTH = 1280;
 export const WORLD_HEIGHT = 896;
@@ -37,6 +38,9 @@ export class VillageWorld {
   nearbyBuilding: WorldBuilding | null = null;
   rewardPending = false;
   hasVisitedDungeon = false;
+  private readonly collisionRects: CollisionRect[] = [];
+  private plantAttackCooldown = 0;
+  private collisionsLoaded = false;
 
   readonly buildings: WorldBuilding[] = [
     {
@@ -101,7 +105,12 @@ export class VillageWorld {
     },
   ];
 
+  constructor() {
+    void this.loadTiledCollisions();
+  }
+
   update(dt: number, directions: ReadonlySet<Direction>, action: boolean, attack: boolean): void {
+    this.plantAttackCooldown = Math.max(0, this.plantAttackCooldown - dt);
     let dx = 0;
     let dy = 0;
     for (const direction of directions) {
@@ -122,7 +131,10 @@ export class VillageWorld {
       }
     }
 
-    if (attack) this.hitNearbyPlant();
+    if (attack && this.plantAttackCooldown === 0) {
+      this.plantAttackCooldown = 0.28;
+      this.hitNearbyPlant();
+    }
     this.nearbyBuilding = this.getNearbyBuilding();
     if (action && this.nearbyBuilding) this.enterBuilding(this.nearbyBuilding);
   }
@@ -189,6 +201,16 @@ export class VillageWorld {
 
   private canStand(x: number, y: number): boolean {
     if (x < 20 || x > WORLD_WIDTH - 20 || y < 250 || y > WORLD_HEIGHT - 25) return false;
+    if (this.collisionsLoaded) {
+      const radius = 10;
+      return !this.collisionRects.some(
+        (rect) =>
+          x + radius > rect.x &&
+          x - radius < rect.x + rect.w &&
+          y + radius > rect.y &&
+          y - radius < rect.y + rect.h,
+      );
+    }
     if (x > 935 && x < 1005 && y > 310 && y < 640) return false;
     return true;
   }
@@ -203,20 +225,85 @@ export class VillageWorld {
   }
 
   private hitNearbyPlant(): void {
-    for (const plant of this.plants) {
-      if (Math.hypot(plant.x - this.player.x, plant.y - this.player.y) < 55) {
-        plant.hits++;
-        if (plant.hits >= 3) {
-          this.coins.push({ x: plant.x, y: plant.y });
-          this.plants = this.plants.filter((current) => current !== plant);
-          this.message = 'Las plantas cedieron. Una moneda quedó en el suelo.';
-        }
-        const remainingPlants = this.plants.filter((p) => p.x < 300);
-        if (remainingPlants.length === 0 && !this.bridgeSecretOpen) {
-          this.bridgeSecretOpen = true;
-          this.message = 'Descubriste una entrada secreta bajo el puente.';
+    const nearby = this.plants
+      .filter((plant) => Math.hypot(plant.x - this.player.x, plant.y - this.player.y) < 55)
+      .sort(
+        (a, b) =>
+          Math.hypot(a.x - this.player.x, a.y - this.player.y) -
+          Math.hypot(b.x - this.player.x, b.y - this.player.y),
+      );
+    const plant = nearby[0];
+    if (!plant) return;
+
+    plant.hits++;
+    if (plant.hits >= 3) {
+      this.coins.push({ x: plant.x, y: plant.y });
+      this.plants = this.plants.filter((current) => current !== plant);
+      this.message = 'Rompiste el arbusto. Una moneda quedó en el suelo.';
+    }
+
+    const remainingPlants = this.plants.filter((p) => p.x < 300);
+    if (remainingPlants.length === 0 && !this.bridgeSecretOpen) {
+      this.bridgeSecretOpen = true;
+      this.message = 'Descubriste una entrada secreta bajo el puente.';
+    }
+  }
+
+  private async loadTiledCollisions(): Promise<void> {
+    try {
+      const response = await fetch('/assets/town-world/tiled/sample_town.tmx');
+      if (!response.ok) return;
+      const text = await response.text();
+      const xml = new DOMParser().parseFromString(text, 'application/xml');
+      const scale = 2;
+      const tileSize = 16 * scale;
+
+      for (const object of Array.from(xml.querySelectorAll('objectgroup[name="objects"] object'))) {
+        const name = object.getAttribute('name') || '';
+        const x = Number(object.getAttribute('x') || 0) * scale;
+        const y = Number(object.getAttribute('y') || 0) * scale;
+        const w = Number(object.getAttribute('width') || 16) * scale;
+        const h = Number(object.getAttribute('height') || 16) * scale;
+        const solid =
+          !name.includes('chimney') && !name.includes('lamp_post') && !name.includes('signpost');
+        if (solid) this.collisionRects.push({ x, y, w, h });
+
+        if (name === 'bush_sway' || name === 'bush_flowers' || name === 'bush') {
+          const exists = this.plants.some(
+            (plant) => Math.abs(plant.x - x - w / 2) < 20 && Math.abs(plant.y - y - h / 2) < 20,
+          );
+          if (!exists) this.plants.push({ x: x + w / 2, y: y + h / 2, hits: 0 });
         }
       }
+
+      for (const layer of Array.from(xml.querySelectorAll('layer'))) {
+        const name = layer.getAttribute('name') || '';
+        if (name !== 'ground' && name !== 'buildings') continue;
+        const data = layer.querySelector('data');
+        if (!data) continue;
+        const values = (data.textContent || '')
+          .split(',')
+          .map((value) => Number(value.trim()))
+          .filter(Number.isFinite);
+        const width = Number(layer.getAttribute('width') || 40);
+        values.forEach((gid, index) => {
+          const col = index % width;
+          const row = Math.floor(index / width);
+          const solidWater = name === 'ground' && gid >= 58 && gid <= 109;
+          const solidBuilding = name === 'buildings' && gid >= 154;
+          if (solidWater || solidBuilding) {
+            this.collisionRects.push({
+              x: col * tileSize,
+              y: row * tileSize,
+              w: tileSize,
+              h: tileSize,
+            });
+          }
+        });
+      }
+      this.collisionsLoaded = true;
+    } catch {
+      this.collisionsLoaded = false;
     }
   }
 }
