@@ -19,7 +19,7 @@ export const WORLD_WIDTH = 1280;
 export const WORLD_HEIGHT = 896;
 
 export class VillageWorld {
-  player = { x: 640, y: 500 };
+  player = { x: 640, y: 680 };
   facing: Direction = 'down';
   gold = 25;
   inventory = { potion: 1, shield: false, sword: false, axe: false };
@@ -249,7 +249,7 @@ export class VillageWorld {
       const text = await response.text();
       const xml = new DOMParser().parseFromString(text, 'application/xml');
       const scale = 2;
-      const tileSize = 16 * scale;
+      this.collisionRects.length = 0;
 
       for (const object of Array.from(xml.querySelectorAll('objectgroup[name="objects"] object'))) {
         const name = object.getAttribute('name') || '';
@@ -267,8 +267,6 @@ export class VillageWorld {
         }
 
         const solid =
-          name.includes('tree') ||
-          name.includes('rock') ||
           name.includes('well') ||
           name.includes('fountain') ||
           name.includes('stall') ||
@@ -279,34 +277,19 @@ export class VillageWorld {
           name.includes('crate') ||
           name.includes('sack') ||
           name.includes('cart');
-        if (solid) this.collisionRects.push({ x, y, w: w * 0.8, h: h * 0.8 });
+        if (solid) this.collisionRects.push({ x, y: y - h, w: w * 0.75, h: h * 0.75 });
       }
 
-      for (const layer of Array.from(xml.querySelectorAll('layer'))) {
-        const name = layer.getAttribute('name') || '';
-        if (name !== 'ground' && name !== 'buildings') continue;
-        const data = layer.querySelector('data');
-        if (!data) continue;
-        const values = (data.textContent || '')
-          .split(',')
-          .map((value) => Number(value.trim()))
-          .filter(Number.isFinite);
-        const width = Number(layer.getAttribute('width') || 40);
-        values.forEach((gid, index) => {
-          const col = index % width;
-          const row = Math.floor(index / width);
-          const solidWater = name === 'ground' && gid >= 58 && gid <= 109;
-          const solidBuilding = name === 'buildings' && gid >= 154;
-          if (solidWater || solidBuilding) {
-            this.collisionRects.push({
-              x: col * tileSize,
-              y: row * tileSize,
-              w: tileSize,
-              h: tileSize,
-            });
-          }
-        });
-      }
+      this.collisionRects.push(
+        { x: 30, y: 300, w: 150, h: 35 },
+        { x: 220, y: 300, w: 160, h: 35 },
+        { x: 430, y: 300, w: 150, h: 35 },
+        { x: 630, y: 300, w: 170, h: 35 },
+        { x: 850, y: 300, w: 150, h: 35 },
+        { x: 1040, y: 300, w: 170, h: 35 },
+        { x: 30, y: 530, w: 230, h: 40 },
+        { x: 510, y: 530, w: 250, h: 40 },
+      );
       const playerStartsBlocked = this.collisionRects.some(
         (rect) =>
           this.player.x + 10 > rect.x &&
