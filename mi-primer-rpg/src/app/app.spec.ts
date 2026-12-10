@@ -92,6 +92,13 @@ describe('Pueblo Nuevo', () => {
     expect(world.player.x).toBeGreaterThan(start.x);
   });
 
+  it('no permite entrar en el obstáculo lateral del pueblo', () => {
+    const world = new VillageWorld();
+    world.player = { x: 930, y: 500 };
+    world.update(0.1, new Set(['right']), false, false);
+    expect(world.player.x).toBeLessThan(935);
+  });
+
   it('abre la entrada secreta tras romper todas las plantas cercanas', () => {
     const world = new VillageWorld();
     world.player = { x: 268, y: 482 };

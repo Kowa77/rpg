@@ -202,7 +202,7 @@ export class VillageWorld {
   private canStand(x: number, y: number): boolean {
     if (x < 20 || x > WORLD_WIDTH - 20 || y < 250 || y > WORLD_HEIGHT - 25) return false;
     if (this.collisionsLoaded) {
-      const radius = 10;
+      const radius = 14;
       return !this.collisionRects.some(
         (rect) =>
           x + radius > rect.x &&
@@ -264,15 +264,17 @@ export class VillageWorld {
         const y = Number(object.getAttribute('y') || 0) * scale;
         const w = Number(object.getAttribute('width') || 16) * scale;
         const h = Number(object.getAttribute('height') || 16) * scale;
+        const collisionY = y - h;
         const solid =
           !name.includes('chimney') && !name.includes('lamp_post') && !name.includes('signpost');
-        if (solid) this.collisionRects.push({ x, y, w, h });
+        if (solid) this.collisionRects.push({ x, y: collisionY, w, h });
 
         if (name === 'bush_sway' || name === 'bush_flowers' || name === 'bush') {
           const exists = this.plants.some(
-            (plant) => Math.abs(plant.x - x - w / 2) < 20 && Math.abs(plant.y - y - h / 2) < 20,
+            (plant) =>
+              Math.abs(plant.x - x - w / 2) < 20 && Math.abs(plant.y - (collisionY + h / 2)) < 20,
           );
-          if (!exists) this.plants.push({ x: x + w / 2, y: y + h / 2, hits: 0 });
+          if (!exists) this.plants.push({ x: x + w / 2, y: collisionY + h / 2, hits: 0 });
         }
       }
 

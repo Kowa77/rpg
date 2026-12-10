@@ -31,11 +31,11 @@ function drawPlayer(ctx: CanvasRenderingContext2D, world: VillageWorld, time: nu
   const y = world.player.y;
   ctx.fillStyle = 'rgba(19, 35, 28, 0.35)';
   ctx.beginPath();
-  ctx.ellipse(x, y + 18, 22, 8, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, y + 2, 18, 6, 0, 0, Math.PI * 2);
   ctx.fill();
 
   if (characterImage.complete) {
-    ctx.drawImage(characterImage, Math.round(x - 24), Math.round(y - 38), 48, 48);
+    ctx.drawImage(characterImage, Math.round(x - 24), Math.round(y - 48), 48, 48);
   } else {
     ctx.fillStyle = '#d8b277';
     ctx.fillRect(x - 12, y - 24, 24, 24);
