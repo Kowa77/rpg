@@ -1,7 +1,7 @@
 import { VillageWorld, WORLD_HEIGHT, WORLD_WIDTH } from './world';
 
 const villageImage = new Image();
-villageImage.src = '/assets/town-world/preview/sample_town_2x.png';
+villageImage.src = '/assets/town-world/preview/pueblo_nuevo_2x.png';
 
 const characterImage = new Image();
 characterImage.src = '/assets/characters/player_blue.png';
