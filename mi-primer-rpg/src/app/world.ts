@@ -217,6 +217,26 @@ export class VillageWorld {
     return null;
   }
 
+  private async loadBushPositions(): Promise<void> {
+    try {
+      const response = await fetch('/assets/town-world/tiled/sample_town.tmx');
+      if (!response.ok) return;
+      const xml = new DOMParser().parseFromString(await response.text(), 'application/xml');
+      this.plants = [];
+      for (const object of Array.from(xml.querySelectorAll('objectgroup[name="objects"] object'))) {
+        const name = object.getAttribute('name') ?? '';
+        if (!name.includes('bush')) continue;
+        const x = Number(object.getAttribute('x') ?? 0) * 2;
+        const y = Number(object.getAttribute('y') ?? 0) * 2;
+        const width = Number(object.getAttribute('width') ?? 16) * 2;
+        const height = Number(object.getAttribute('height') ?? 16) * 2;
+        this.plants.push({ x: x + width / 2, y: y + height / 2, hits: 0 });
+      }
+    } catch {
+      this.plants = [];
+    }
+  }
+
   private hitNearbyPlant(): void {
     const nearby = this.plants
       .filter((plant) => Math.hypot(plant.x - this.player.x, plant.y - this.player.y) < 55)
@@ -244,38 +264,31 @@ export class VillageWorld {
 
   private async loadTiledCollisions(): Promise<void> {
     try {
-      const response = await fetch('/assets/town-world/collisions.json');
+      const response = await fetch('/assets/town-world/tiled/pueblo_nuevo_collisions.json');
       if (!response.ok) return;
       const data = (await response.json()) as {
-        rects: Array<CollisionRect & { type?: string }>;
-        plants: Plant[];
+        layers?: Array<{
+          name?: string;
+          objects?: Array<{
+            x?: number;
+            y?: number;
+            width?: number;
+            height?: number;
+          }>;
+        }>;
       };
       this.collisionRects.length = 0;
-      const bridgeRects = data.rects.filter((rect) => rect.type === 'bridge');
-      for (const rect of data.rects) {
-        if (rect.type === 'water') {
-          const isOnBridge = bridgeRects.some(
-            (bridge) =>
-              bridge.x < rect.x + rect.w &&
-              bridge.x + bridge.w > rect.x &&
-              bridge.y < rect.y + rect.h &&
-              bridge.y + bridge.h > rect.y,
-          );
-          if (!isOnBridge) {
-            this.collisionRects.push({ x: rect.x, y: rect.y, w: rect.w, h: rect.h });
-          }
-        } else if (rect.type === 'building') {
-          this.collisionRects.push({ x: rect.x, y: rect.y + rect.h - 22, w: rect.w, h: 22 });
-        } else if (rect.type === 'object') {
-          this.collisionRects.push({
-            x: rect.x,
-            y: rect.y,
-            w: rect.w,
-            h: rect.h,
-          });
-        }
+      const scale = 2;
+      const collisionLayer = data.layers?.find((layer) => layer.name === 'collisions');
+      for (const object of collisionLayer?.objects ?? []) {
+        this.collisionRects.push({
+          x: (object.x ?? 0) * scale,
+          y: (object.y ?? 0) * scale,
+          w: (object.width ?? 16) * scale,
+          h: (object.height ?? 16) * scale,
+        });
       }
-      this.plants = data.plants.map((plant) => ({ ...plant, hits: 0 }));
+      await this.loadBushPositions();
       const playerStartsBlocked = this.collisionRects.some(
         (rect) =>
           this.player.x + 10 > rect.x &&
