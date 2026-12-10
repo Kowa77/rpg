@@ -301,7 +301,14 @@ export class VillageWorld {
           }
         });
       }
-      this.collisionsLoaded = true;
+      const playerStartsBlocked = this.collisionRects.some(
+        (rect) =>
+          this.player.x + 10 > rect.x &&
+          this.player.x - 10 < rect.x + rect.w &&
+          this.player.y + 10 > rect.y &&
+          this.player.y - 10 < rect.y + rect.h,
+      );
+      this.collisionsLoaded = !playerStartsBlocked;
     } catch {
       this.collisionsLoaded = false;
     }

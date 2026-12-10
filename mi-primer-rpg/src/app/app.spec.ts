@@ -85,6 +85,13 @@ describe('La aventura', () => {
 });
 
 describe('Pueblo Nuevo', () => {
+  it('permite mover al personaje desde el punto inicial', () => {
+    const world = new VillageWorld();
+    const start = { ...world.player };
+    world.update(0.1, new Set(['right']), false, false);
+    expect(world.player.x).toBeGreaterThan(start.x);
+  });
+
   it('abre la entrada secreta tras romper todas las plantas cercanas', () => {
     const world = new VillageWorld();
     world.player = { x: 268, y: 482 };
