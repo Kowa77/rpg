@@ -24,14 +24,7 @@ export class VillageWorld {
   gold = 25;
   inventory = { potion: 1, shield: false, sword: false, axe: false };
   coins: Array<{ x: number; y: number }> = [];
-  plants: Plant[] = [
-    { x: 268, y: 482, hits: 0 },
-    { x: 244, y: 486, hits: 0 },
-    { x: 218, y: 480, hits: 0 },
-    { x: 193, y: 492, hits: 0 },
-    { x: 410, y: 624, hits: 0 },
-    { x: 438, y: 628, hits: 0 },
-  ];
+  plants: Plant[] = [];
   bridgeSecretOpen = false;
   message = 'Bienvenido a Pueblo Nuevo.';
   activeShop: WorldBuilding | null = null;
@@ -264,18 +257,29 @@ export class VillageWorld {
         const y = Number(object.getAttribute('y') || 0) * scale;
         const w = Number(object.getAttribute('width') || 16) * scale;
         const h = Number(object.getAttribute('height') || 16) * scale;
-        const collisionY = y - h;
-        const solid =
-          !name.includes('chimney') && !name.includes('lamp_post') && !name.includes('signpost');
-        if (solid) this.collisionRects.push({ x, y: collisionY, w, h });
 
         if (name === 'bush_sway' || name === 'bush_flowers' || name === 'bush') {
           const exists = this.plants.some(
-            (plant) =>
-              Math.abs(plant.x - x - w / 2) < 20 && Math.abs(plant.y - (collisionY + h / 2)) < 20,
+            (plant) => Math.abs(plant.x - x - w / 2) < 20 && Math.abs(plant.y - y - h / 2) < 20,
           );
-          if (!exists) this.plants.push({ x: x + w / 2, y: collisionY + h / 2, hits: 0 });
+          if (!exists) this.plants.push({ x: x + w / 2, y: y + h / 2, hits: 0 });
+          continue;
         }
+
+        const solid =
+          name.includes('tree') ||
+          name.includes('rock') ||
+          name.includes('well') ||
+          name.includes('fountain') ||
+          name.includes('stall') ||
+          name.includes('bench') ||
+          name.includes('windmill') ||
+          name.includes('tent') ||
+          name.includes('barrel') ||
+          name.includes('crate') ||
+          name.includes('sack') ||
+          name.includes('cart');
+        if (solid) this.collisionRects.push({ x, y, w: w * 0.8, h: h * 0.8 });
       }
 
       for (const layer of Array.from(xml.querySelectorAll('layer'))) {

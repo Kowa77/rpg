@@ -92,6 +92,14 @@ describe('Pueblo Nuevo', () => {
     expect(world.player.x).toBeGreaterThan(start.x);
   });
 
+  it('no agrega colision alrededor de los arbustos redondos', () => {
+    const world = new VillageWorld();
+    world.plants = [{ x: 300, y: 500, hits: 0 }];
+    world['collisionsLoaded'] = true;
+    world.player = { x: 300, y: 500 };
+    expect(world['canStand'](300, 500)).toBe(true);
+  });
+
   it('no permite entrar en el obstáculo lateral del pueblo', () => {
     const world = new VillageWorld();
     world.player = { x: 930, y: 500 };
@@ -102,13 +110,15 @@ describe('Pueblo Nuevo', () => {
   it('abre la entrada secreta tras romper todas las plantas cercanas', () => {
     const world = new VillageWorld();
     world.player = { x: 268, y: 482 };
+    world.plants = [{ x: 268, y: 482, hits: 0 }];
     for (let i = 0; i < 3; i++) world.update(0.35, new Set(), false, true);
-    expect(world.plants.length).toBeLessThan(6);
+    expect(world.plants.length).toBe(0);
   });
 
   it('genera una moneda al romper plantas y la recoge al acercarse', () => {
     const world = new VillageWorld();
     world.player = { x: 268, y: 482 };
+    world.plants = [{ x: 268, y: 482, hits: 0 }];
     for (let i = 0; i < 3; i++) world.update(0.35, new Set(), false, true);
     expect(world.coins.length).toBeGreaterThanOrEqual(1);
     world.update(0, new Set(), false, false);

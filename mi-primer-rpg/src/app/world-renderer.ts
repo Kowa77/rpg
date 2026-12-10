@@ -19,7 +19,6 @@ export function renderVillage(
     ctx.drawImage(villageImage, 0, 0, WORLD_WIDTH, WORLD_HEIGHT);
   }
 
-  drawPlants(ctx, world, time);
   drawCoins(ctx, world, time);
   drawHouseSigns(ctx);
   drawPlayer(ctx, world, time);
@@ -66,19 +65,6 @@ function drawHouseSigns(ctx: CanvasRenderingContext2D): void {
   }
   ctx.textAlign = 'start';
   ctx.textBaseline = 'alphabetic';
-}
-
-function drawPlants(ctx: CanvasRenderingContext2D, world: VillageWorld, time: number): void {
-  for (const plant of world.plants) {
-    const shake = plant.hits ? Math.sin(time / 55) * 2 : 0;
-    ctx.fillStyle = '#3f7444';
-    ctx.fillRect(plant.x - 3 + shake, plant.y - 3, 6, 21);
-    ctx.fillStyle = '#68a45d';
-    ctx.beginPath();
-    ctx.ellipse(plant.x - 9 + shake, plant.y - 3, 10, 5, -0.5, 0, Math.PI * 2);
-    ctx.ellipse(plant.x + 9 + shake, plant.y - 3, 10, 5, 0.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
 }
 
 function drawCoins(ctx: CanvasRenderingContext2D, world: VillageWorld, time: number): void {
