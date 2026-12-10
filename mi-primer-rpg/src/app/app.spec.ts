@@ -107,6 +107,14 @@ describe('Pueblo Nuevo', () => {
     expect(world.player.x).toBeLessThan(935);
   });
 
+  it('permite cruzar la zona marcada como puente', () => {
+    const world = new VillageWorld();
+    world['collisionsLoaded'] = false;
+    world.player = { x: 800, y: 760 };
+    world.update(0.1, new Set(['right']), false, false);
+    expect(world.player.x).toBeGreaterThan(800);
+  });
+
   it('abre la entrada secreta tras romper todas las plantas cercanas', () => {
     const world = new VillageWorld();
     world.player = { x: 268, y: 482 };

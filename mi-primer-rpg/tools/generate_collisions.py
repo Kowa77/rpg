@@ -8,6 +8,11 @@ root = ET.parse(source).getroot()
 rects = []
 plants = []
 
+bridge_rects = [
+    {'x': 768, 'y': 736, 'w': 192, 'h': 160, 'type': 'bridge'},
+    {'x': 768, 'y': 704, 'w': 192, 'h': 32, 'type': 'bridge'},
+]
+
 
 def merged_runs(values, width, row, predicate, kind):
     start = None
@@ -41,7 +46,7 @@ for layer in root.findall('layer'):
         predicate = lambda gid: 58 <= gid <= 109
         kind = 'water'
     else:
-        predicate = lambda gid: 194 <= gid <= 233
+        predicate = lambda gid: 199 <= gid <= 233
         kind = 'building'
     for row in range(height):
         merged_runs(values, width, row, predicate, kind)
@@ -75,6 +80,6 @@ for object_group in root.findall('objectgroup'):
             })
 
 with open(output, 'w', encoding='utf-8') as file:
-    json.dump({'rects': rects, 'plants': plants}, file, ensure_ascii=False, indent=2)
+    json.dump({'rects': rects + bridge_rects, 'plants': plants}, file, ensure_ascii=False, indent=2)
 
 print(f'{len(rects)} collision rects, {len(plants)} bush positions')

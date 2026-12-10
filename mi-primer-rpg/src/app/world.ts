@@ -251,8 +251,22 @@ export class VillageWorld {
         plants: Plant[];
       };
       this.collisionRects.length = 0;
+      const bridgeRects = data.rects.filter((rect) => rect.type === 'bridge');
       for (const rect of data.rects) {
-        if ('type' in rect) {
+        if (rect.type === 'water') {
+          const isOnBridge = bridgeRects.some(
+            (bridge) =>
+              bridge.x < rect.x + rect.w &&
+              bridge.x + bridge.w > rect.x &&
+              bridge.y < rect.y + rect.h &&
+              bridge.y + bridge.h > rect.y,
+          );
+          if (!isOnBridge) {
+            this.collisionRects.push({ x: rect.x, y: rect.y, w: rect.w, h: rect.h });
+          }
+        } else if (rect.type === 'building') {
+          this.collisionRects.push({ x: rect.x, y: rect.y + rect.h - 22, w: rect.w, h: 22 });
+        } else if (rect.type === 'object') {
           this.collisionRects.push({
             x: rect.x,
             y: rect.y,
