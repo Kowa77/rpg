@@ -244,52 +244,24 @@ export class VillageWorld {
 
   private async loadTiledCollisions(): Promise<void> {
     try {
-      const response = await fetch('/assets/town-world/tiled/sample_town.tmx');
+      const response = await fetch('/assets/town-world/collisions.json');
       if (!response.ok) return;
-      const text = await response.text();
-      const xml = new DOMParser().parseFromString(text, 'application/xml');
-      const scale = 2;
+      const data = (await response.json()) as {
+        rects: Array<CollisionRect & { type?: string }>;
+        plants: Plant[];
+      };
       this.collisionRects.length = 0;
-
-      for (const object of Array.from(xml.querySelectorAll('objectgroup[name="objects"] object'))) {
-        const name = object.getAttribute('name') || '';
-        const x = Number(object.getAttribute('x') || 0) * scale;
-        const y = Number(object.getAttribute('y') || 0) * scale;
-        const w = Number(object.getAttribute('width') || 16) * scale;
-        const h = Number(object.getAttribute('height') || 16) * scale;
-
-        if (name === 'bush_sway' || name === 'bush_flowers' || name === 'bush') {
-          const exists = this.plants.some(
-            (plant) => Math.abs(plant.x - x - w / 2) < 20 && Math.abs(plant.y - y - h / 2) < 20,
-          );
-          if (!exists) this.plants.push({ x: x + w / 2, y: y + h / 2, hits: 0 });
-          continue;
+      for (const rect of data.rects) {
+        if ('type' in rect) {
+          this.collisionRects.push({
+            x: rect.x,
+            y: rect.y,
+            w: rect.w,
+            h: rect.h,
+          });
         }
-
-        const solid =
-          name.includes('well') ||
-          name.includes('fountain') ||
-          name.includes('stall') ||
-          name.includes('bench') ||
-          name.includes('windmill') ||
-          name.includes('tent') ||
-          name.includes('barrel') ||
-          name.includes('crate') ||
-          name.includes('sack') ||
-          name.includes('cart');
-        if (solid) this.collisionRects.push({ x, y: y - h, w: w * 0.75, h: h * 0.75 });
       }
-
-      this.collisionRects.push(
-        { x: 30, y: 300, w: 150, h: 35 },
-        { x: 220, y: 300, w: 160, h: 35 },
-        { x: 430, y: 300, w: 150, h: 35 },
-        { x: 630, y: 300, w: 170, h: 35 },
-        { x: 850, y: 300, w: 150, h: 35 },
-        { x: 1040, y: 300, w: 170, h: 35 },
-        { x: 30, y: 530, w: 230, h: 40 },
-        { x: 510, y: 530, w: 250, h: 40 },
-      );
+      this.plants = data.plants.map((plant) => ({ ...plant, hits: 0 }));
       const playerStartsBlocked = this.collisionRects.some(
         (rect) =>
           this.player.x + 10 > rect.x &&
