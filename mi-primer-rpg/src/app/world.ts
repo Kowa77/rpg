@@ -204,7 +204,6 @@ export class VillageWorld {
           y - radius < rect.y + rect.h,
       );
     }
-    if (x > 935 && x < 1005 && y > 310 && y < 640) return false;
     return true;
   }
 
@@ -251,30 +250,17 @@ export class VillageWorld {
         plants: Plant[];
       };
       this.collisionRects.length = 0;
-      const bridgeRects = data.rects.filter((rect) => rect.type === 'bridge');
-      for (const rect of data.rects) {
-        if (rect.type === 'water') {
-          const isOnBridge = bridgeRects.some(
-            (bridge) =>
-              bridge.x < rect.x + rect.w &&
-              bridge.x + bridge.w > rect.x &&
-              bridge.y < rect.y + rect.h &&
-              bridge.y + bridge.h > rect.y,
-          );
-          if (!isOnBridge) {
-            this.collisionRects.push({ x: rect.x, y: rect.y, w: rect.w, h: rect.h });
-          }
-        } else if (rect.type === 'building') {
-          this.collisionRects.push({ x: rect.x, y: rect.y + rect.h - 22, w: rect.w, h: 22 });
-        } else if (rect.type === 'object') {
-          this.collisionRects.push({
-            x: rect.x,
-            y: rect.y,
-            w: rect.w,
-            h: rect.h,
-          });
-        }
-      }
+      this.collisionRects.push(
+        { x: 0, y: 0, w: 330, h: 300 },
+        { x: 330, y: 0, w: 250, h: 300 },
+        { x: 580, y: 0, w: 250, h: 300 },
+        { x: 830, y: 0, w: 250, h: 300 },
+        { x: 1080, y: 0, w: 200, h: 300 },
+        { x: 0, y: 420, w: 280, h: 190 },
+        { x: 480, y: 420, w: 320, h: 210 },
+        { x: 840, y: 420, w: 250, h: 190 },
+        { x: 500, y: 500, w: 180, h: 150 },
+      );
       this.plants = data.plants.map((plant) => ({ ...plant, hits: 0 }));
       const playerStartsBlocked = this.collisionRects.some(
         (rect) =>

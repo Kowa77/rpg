@@ -51,6 +51,10 @@ for layer in root.findall('layer'):
     for row in range(height):
         merged_runs(values, width, row, predicate, kind)
 
+bridge_rects = [
+    {'x': 768, 'y': 736, 'w': 192, 'h': 160, 'type': 'bridge'},
+]
+
 for object_group in root.findall('objectgroup'):
     if object_group.get('name') != 'objects':
         continue
