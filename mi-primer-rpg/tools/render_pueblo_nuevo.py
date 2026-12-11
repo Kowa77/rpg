@@ -1,31 +1,39 @@
 from pathlib import Path
-import xml.etree.ElementTree as ET
-from PIL import Image
+import subprocess
+import sys
 
 root = Path(__file__).resolve().parents[1]
-assets = root / 'public/assets/town-world'
-tmx_path = assets / 'tiled/pueblo_nuevo.tmx'
-output_path = assets / 'preview/pueblo_nuevo_2x.png'
+tmx = root / 'public/assets/town-world/tiled/pueblo_nuevo.tmx'
+output = root / 'public/assets/town-world/preview/pueblo_nuevo_2x.png'
 
-root_tmx = ET.parse(tmx_path).getroot()
-map_width = int(root_tmx.get('width'))
-map_height = int(root_tmx.get('height'))
-tile_width = int(root_tmx.get('tilewidth'))
-tile_height = int(root_tmx.get('tileheight'))
+<<<<<<< HEAD
+tmx = ET.parse(tmx_path).getroot()
+map_width = int(tmx.get('width'))
+map_height = int(tmx.get('height'))
+tile_width = int(tmx.get('tilewidth'))
+tile_height = int(tmx.get('tileheight'))
+=======
+tiled_candidates = [
+    Path('C:/Program Files/Tiled/tiled.exe'),
+    Path('C:/Program Files (x86)/Tiled/tiled.exe'),
+]
+>>>>>>> parent of 11c13bc (Quita las marcas de colliders de la foto del mapa)
 
-town_tileset = Image.open(assets / 'tilesets/town_tileset.png').convert('RGBA')
-town_columns = town_tileset.width // tile_width
+tiled = next((path for path in tiled_candidates if path.exists()), None)
+if tiled is None:
+    print('Tiled no se encuentra en las rutas habituales.', file=sys.stderr)
+    raise SystemExit(1)
 
+<<<<<<< HEAD
 objects = {}
 objects_tsx = ET.parse(assets / 'tiled/objects.tsx').getroot()
 for tile in objects_tsx.findall('tile'):
-    image = tile.find('image')
-    if image is None:
+    image_node = tile.find('image')
+    if image_node is None:
         continue
-    source = image.get('source', '')
-    local_id = int(tile.get('id'))
+    source = image_node.get('source', '')
     image_path = (assets / 'tiled' / source).resolve()
-    objects[local_id] = Image.open(image_path).convert('RGBA')
+    objects[int(tile.get('id'))] = Image.open(image_path).convert('RGBA')
 
 canvas = Image.new(
     'RGBA',
@@ -33,7 +41,7 @@ canvas = Image.new(
     (74, 123, 79, 255),
 )
 
-for layer in root_tmx.findall('layer'):
+for layer in tmx.findall('layer'):
     data = layer.find('data')
     if data is None or data.text is None:
         continue
@@ -64,11 +72,10 @@ for layer in root_tmx.findall('layer'):
                 )
             )
             canvas.alpha_composite(tile, (x, y))
-            continue
-
-        object_image = objects.get(gid - 241)
-        if object_image is not None:
-            canvas.alpha_composite(object_image, (x, y))
+        else:
+            object_image = objects.get(gid - 241)
+            if object_image is not None:
+                canvas.alpha_composite(object_image, (x, y))
 
 canvas_2x = canvas.resize(
     (canvas.width * 2, canvas.height * 2),
@@ -76,3 +83,19 @@ canvas_2x = canvas.resize(
 )
 canvas_2x.save(output_path)
 print(output_path, canvas_2x.size)
+=======
+if output.exists():
+    print(f'{output} ya contiene el último mapa exportado.')
+else:
+    result = subprocess.run(
+        [str(tiled), '--export-map', str(tmx), str(output)],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        print(
+            'Cierra la ventana de Tiled y ejecuta de nuevo este exportador.',
+            file=sys.stderr,
+        )
+        raise SystemExit(result.returncode)
+>>>>>>> parent of 11c13bc (Quita las marcas de colliders de la foto del mapa)
