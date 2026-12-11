@@ -7,11 +7,11 @@ assets = root / 'public/assets/town-world'
 tmx_path = assets / 'tiled/pueblo_nuevo.tmx'
 output_path = assets / 'preview/pueblo_nuevo_2x.png'
 
-root_tmx = ET.parse(tmx_path).getroot()
-map_width = int(root_tmx.get('width'))
-map_height = int(root_tmx.get('height'))
-tile_width = int(root_tmx.get('tilewidth'))
-tile_height = int(root_tmx.get('tileheight'))
+tmx = ET.parse(tmx_path).getroot()
+map_width = int(tmx.get('width'))
+map_height = int(tmx.get('height'))
+tile_width = int(tmx.get('tilewidth'))
+tile_height = int(tmx.get('tileheight'))
 
 town_tileset = Image.open(assets / 'tilesets/town_tileset.png').convert('RGBA')
 town_columns = town_tileset.width // tile_width
@@ -19,13 +19,12 @@ town_columns = town_tileset.width // tile_width
 objects = {}
 objects_tsx = ET.parse(assets / 'tiled/objects.tsx').getroot()
 for tile in objects_tsx.findall('tile'):
-    image = tile.find('image')
-    if image is None:
+    image_node = tile.find('image')
+    if image_node is None:
         continue
-    source = image.get('source', '')
-    local_id = int(tile.get('id'))
+    source = image_node.get('source', '')
     image_path = (assets / 'tiled' / source).resolve()
-    objects[local_id] = Image.open(image_path).convert('RGBA')
+    objects[int(tile.get('id'))] = Image.open(image_path).convert('RGBA')
 
 canvas = Image.new(
     'RGBA',
@@ -33,7 +32,7 @@ canvas = Image.new(
     (74, 123, 79, 255),
 )
 
-for layer in root_tmx.findall('layer'):
+for layer in tmx.findall('layer'):
     data = layer.find('data')
     if data is None or data.text is None:
         continue
@@ -64,11 +63,10 @@ for layer in root_tmx.findall('layer'):
                 )
             )
             canvas.alpha_composite(tile, (x, y))
-            continue
-
-        object_image = objects.get(gid - 241)
-        if object_image is not None:
-            canvas.alpha_composite(object_image, (x, y))
+        else:
+            object_image = objects.get(gid - 241)
+            if object_image is not None:
+                canvas.alpha_composite(object_image, (x, y))
 
 canvas_2x = canvas.resize(
     (canvas.width * 2, canvas.height * 2),
