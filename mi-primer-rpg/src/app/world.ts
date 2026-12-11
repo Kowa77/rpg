@@ -217,26 +217,6 @@ export class VillageWorld {
     return null;
   }
 
-  private async loadBushPositions(): Promise<void> {
-    try {
-      const response = await fetch('/assets/town-world/tiled/sample_town.tmx');
-      if (!response.ok) return;
-      const xml = new DOMParser().parseFromString(await response.text(), 'application/xml');
-      this.plants = [];
-      for (const object of Array.from(xml.querySelectorAll('objectgroup[name="objects"] object'))) {
-        const name = object.getAttribute('name') ?? '';
-        if (!name.includes('bush')) continue;
-        const x = Number(object.getAttribute('x') ?? 0) * 2;
-        const y = Number(object.getAttribute('y') ?? 0) * 2;
-        const width = Number(object.getAttribute('width') ?? 16) * 2;
-        const height = Number(object.getAttribute('height') ?? 16) * 2;
-        this.plants.push({ x: x + width / 2, y: y + height / 2, hits: 0 });
-      }
-    } catch {
-      this.plants = [];
-    }
-  }
-
   private hitNearbyPlant(): void {
     const nearby = this.plants
       .filter((plant) => Math.hypot(plant.x - this.player.x, plant.y - this.player.y) < 55)
@@ -288,7 +268,6 @@ export class VillageWorld {
           h: (object.height ?? 16) * scale,
         });
       }
-      await this.loadBushPositions();
       const playerStartsBlocked = this.collisionRects.some(
         (rect) =>
           this.player.x + 10 > rect.x &&
